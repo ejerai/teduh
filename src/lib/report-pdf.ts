@@ -44,6 +44,7 @@ export async function buildResidentsPdf(rows: Resident[], filterLabel: string) {
       [
         "No",
         "Nama",
+        "Kamar",
         "Jenis kelamin",
         "Tgl lahir",
         "Umur",
@@ -59,6 +60,7 @@ export async function buildResidentsPdf(rows: Resident[], filterLabel: string) {
     body: rows.map((r, i) => [
       i + 1,
       r.nickname ? `${r.fullName} (${r.nickname})` : r.fullName,
+      r.roomName ?? "-",
       genderLabel[r.gender],
       shortDate(r.birthDate),
       getAge(r.birthDate),
@@ -84,17 +86,18 @@ export async function buildResidentsPdf(rows: Resident[], filterLabel: string) {
     alternateRowStyles: { fillColor: [247, 248, 251] },
     columnStyles: {
       0: { cellWidth: 8, halign: "center" },
-      1: { cellWidth: 42 },
-      2: { cellWidth: 20 },
+      1: { cellWidth: 40 },
+      2: { cellWidth: 14, halign: "center" },
       3: { cellWidth: 20 },
-      4: { cellWidth: 11, halign: "center" },
+      4: { cellWidth: 19 },
       5: { cellWidth: 11, halign: "center" },
-      6: { cellWidth: 26 },
-      7: { cellWidth: 24 },
-      8: { cellWidth: 20 },
-      9: { cellWidth: 30 },
-      10: { cellWidth: "auto" },
-      11: { cellWidth: 14, halign: "center" },
+      6: { cellWidth: 11, halign: "center" },
+      7: { cellWidth: 25 },
+      8: { cellWidth: 22 },
+      9: { cellWidth: 19 },
+      10: { cellWidth: 28 },
+      11: { cellWidth: "auto" },
+      12: { cellWidth: 14, halign: "center" },
     },
   });
 

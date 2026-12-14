@@ -1,8 +1,10 @@
+import { ReportActivity } from "@/components/report-activity";
 import { ReportPanel } from "@/components/report-panel";
 import { getResidents } from "@/lib/data";
+import { getMedicalRoomReport } from "@/lib/report-data";
 
 export default async function ReportsPage() {
-  const residents = await getResidents();
+  const [residents, report] = await Promise.all([getResidents(), getMedicalRoomReport()]);
 
   return (
     <div className="mx-auto w-full max-w-[1600px]">
@@ -10,12 +12,14 @@ export default async function ReportsPage() {
         Laporan
       </h1>
       <p className="mt-1 text-sm text-muted-foreground @lg:text-base">
-        Pratinjau data penghuni dan ekspor laporan.
+        Pratinjau data penghuni, kamar, dan medis, serta ekspor laporan.
       </p>
 
       <div className="mt-6 @lg:mt-8">
         <ReportPanel residents={residents} />
       </div>
+
+      <ReportActivity report={report} />
     </div>
   );
 }

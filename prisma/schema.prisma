@@ -45,6 +45,26 @@ enum HistoryAction {
   hapus
 }
 
+enum ConditionStatus {
+  aktif
+  terkontrol
+  sembuh
+}
+
+enum VisitKind {
+  checkup
+  kontrol
+  vaksin
+  tindakan
+  lainnya
+}
+
+enum ScheduleStatus {
+  terjadwal
+  selesai
+  batal
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -76,9 +96,16 @@ model Resident {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  documents Document[]
-  histories HistoryEntry[]
+  roomId String?
+  room   Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
 
+  documents     Document[]
+  histories     HistoryEntry[]
+  conditions    MedicalCondition[]
+  checkups      MedicalCheckup[]
+  scheduleLinks MedicalScheduleResident[]
+
+  @@index([roomId])
   @@map("residents")
 }
 
@@ -111,4 +138,89 @@ model HistoryEntry {
 
   @@index([createdAt])
   @@map("history_entries")
+}
+
+// ---------- Kamar ----------
+
+model Room {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  location  String?
+  capacity  Int      @default(1) // 1 = kamar sendiri, 2 = kamar berdua
+  notes     String?
+  createdAt DateTime @default(now())
+
+  residents Resident[]
+
+  @@map("rooms")
+}
+
+// ---------- Medis ----------
+
+// Riwayat penyakit / kondisi kronis penghuni
+model MedicalCondition {
+  id          String          @id @default(cuid())
+  name        String
+  status      ConditionStatus @default(aktif)
+  diagnosedAt DateTime?       @db.Date
+  medication  String?
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  residentId  String
+  resident    Resident        @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId])
+  @@map("medical_conditions")
+}
+
+// Hasil medical check-up
+model MedicalCheckup {
+  id          String   @id @default(cuid())
+  checkupDate DateTime @db.Date
+  facility    String?
+  doctorName  String?
+  systolic    Int?
+  diastolic   Int?
+  pulse       Int?
+  weightKg    Float?
+  bloodSugar  Int?
+  cholesterol Int?
+  uricAcid    Float?
+  conclusion  String?
+  createdAt   DateTime @default(now())
+  residentId  String
+  resident    Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId, checkupDate])
+  @@map("medical_checkups")
+}
+
+// Jadwal panti ke rumah sakit / klinik
+model MedicalSchedule {
+  id          String         @id @default(cuid())
+  scheduledAt DateTime
+  facility    String
+  kind        VisitKind      @default(checkup)
+  status      ScheduleStatus @default(terjadwal)
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  participants MedicalScheduleResident[]
+
+  @@index([scheduledAt])
+  @@map("medical_schedules")
+}
+
+// Penghuni yang ikut dalam satu jadwal
+model MedicalScheduleResident {
+  scheduleId String
+  schedule   MedicalSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  residentId String
+  resident   Resident        @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@id([scheduleId, residentId])
+  @@index([residentId])
+  @@map("medical_schedule_residents")
 }

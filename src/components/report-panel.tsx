@@ -40,6 +40,7 @@ function buildCsv(rows: Resident[]) {
   const header = [
     "Nama",
     "Panggilan",
+    "Kamar",
     "Jenis kelamin",
     "Tanggal lahir",
     "Umur",
@@ -55,6 +56,7 @@ function buildCsv(rows: Resident[]) {
     [
       r.fullName,
       r.nickname ?? "",
+      r.roomName ?? "",
       genderLabel[r.gender],
       r.birthDate, // format YYYY-MM-DD supaya Excel membacanya sebagai tanggal
       getAge(r.birthDate),
@@ -147,6 +149,7 @@ export function ReportPanel({ residents }: { residents: Resident[] }) {
             <TableHeader>
               <TableRow>
                 <TableHead className="pl-6">Nama</TableHead>
+                <TableHead>Kamar</TableHead>
                 <TableHead>Umur</TableHead>
                 <TableHead>Masuk</TableHead>
                 <TableHead>Alat bantu</TableHead>
@@ -157,6 +160,7 @@ export function ReportPanel({ residents }: { residents: Resident[] }) {
               {rows.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="pl-6 font-medium">{r.fullName}</TableCell>
+                  <TableCell>{r.roomName ?? "-"}</TableCell>
                   <TableCell>{getAge(r.birthDate)} th</TableCell>
                   <TableCell>
                     {formatAdmission(r.admissionDate, r.admissionApprox)}
@@ -170,7 +174,7 @@ export function ReportPanel({ residents }: { residents: Resident[] }) {
               {rows.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="py-10 text-center text-muted-foreground"
                   >
                     Tidak ada data untuk filter ini.

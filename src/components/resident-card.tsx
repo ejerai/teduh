@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { BedDouble, ChevronRight } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { formatAdmission, getAge, getStay } from "@/lib/format";
 import { genderLabel, mobilityLabel } from "@/lib/labels";
@@ -30,6 +30,12 @@ export function ResidentCard({
           <p className="break-words font-semibold leading-snug">{r.fullName}</p>
           {r.nickname && (
             <p className="text-sm text-muted-foreground">({r.nickname})</p>
+          )}
+          {r.status === "aktif" && (
+            <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+              <BedDouble className="size-3.5" aria-hidden />
+              {r.roomName ? `Kamar ${r.roomName}` : "Belum berkamar"}
+            </p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">

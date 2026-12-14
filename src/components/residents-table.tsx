@@ -40,6 +40,7 @@ export function ResidentsTable({ residents }: { residents: Resident[] }) {
         r.fullName.toLowerCase().includes(q) ||
         (r.nickname ?? "").toLowerCase().includes(q) ||
         (r.referral ?? "").toLowerCase().includes(q) ||
+        (r.roomName ?? "").toLowerCase().includes(q) ||
         (r.healthNotes ?? "").toLowerCase().includes(q);
       return matchStatus && matchQuery;
     });
@@ -53,7 +54,7 @@ export function ResidentsTable({ residents }: { residents: Resident[] }) {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama, rujukan, atau catatan"
+            placeholder="Cari nama, kamar, rujukan, atau catatan"
             className="h-11 rounded-2xl border-0 bg-muted pl-10 shadow-none"
           />
         </div>
@@ -98,6 +99,7 @@ export function ResidentsTable({ residents }: { residents: Resident[] }) {
           <TableHeader>
             <TableRow>
               <TableHead className="pl-6">Nama</TableHead>
+              <TableHead>Kamar</TableHead>
               <TableHead>Umur</TableHead>
               <TableHead>Masuk</TableHead>
               <TableHead>Lama tinggal</TableHead>
@@ -117,6 +119,7 @@ export function ResidentsTable({ residents }: { residents: Resident[] }) {
                     <span className="font-normal text-muted-foreground"> ({r.nickname})</span>
                   )}
                 </TableCell>
+                <TableCell>{r.roomName ?? "-"}</TableCell>
                 <TableCell>{getAge(r.birthDate)} th</TableCell>
                 <TableCell>
                   {formatAdmission(r.admissionDate, r.admissionApprox)}
@@ -131,7 +134,7 @@ export function ResidentsTable({ residents }: { residents: Resident[] }) {
             ))}
             {filtered.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
                   Tidak ada penghuni yang cocok.
                 </TableCell>
               </TableRow>

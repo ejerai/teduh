@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileText, Pencil } from "lucide-react";
+import { ArrowLeft, BedDouble, FileText, Pencil } from "lucide-react";
 import { DeleteResidentDialog } from "@/components/delete-resident-dialog";
+import { ResidentMedical } from "@/components/resident-medical";
+import { ResidentRoomDialog } from "@/components/room-dialogs";
 import { StatusBadge } from "@/components/status-badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { getResident } from "@/lib/data";
+import { getResidentCheckups, getResidentConditions } from "@/lib/medical-data";
+import { getRoomOfResident, getRooms } from "@/lib/room-data";
 import { getSession } from "@/lib/session";
 import { formatAdmission, formatDate, getAge, getStay } from "@/lib/format";
 import { genderLabel, mobilityLabel } from "@/lib/labels";
@@ -61,6 +65,14 @@ export default async function ResidentDetailPage({
   // Pengasuh hanya boleh melihat data, jadi tombol ubah dan hapus disembunyikan.
   const user = await getSession();
   const canEdit = !!user && user.role !== "pengasuh";
+
+  const [room, conditions, checkups, allRooms] = await Promise.all([
+    getRoomOfResident(resident.id),
+    getResidentConditions(resident.id),
+    getResidentCheckups(resident.id),
+    canEdit && resident.status === "aktif" ? getRooms() : Promise.resolve([]),
+  ]);
+  const roommate = room?.occupants.find((o) => o.id !== resident.id);
 
   const initials = resident.fullName
     .split(" ")
@@ -159,6 +171,51 @@ export default async function ResidentDetailPage({
             </dl>
           </Panel>
 
+          <Panel title="Kamar">
+            {resident.status !== "aktif" ? (
+              <p className="text-sm text-muted-foreground">Penghuni sudah keluar, tidak menempati kamar.</p>
+            ) : (
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <BedDouble className="size-5" />
+                  </div>
+                  <div className="min-w-0">
+                    {room ? (
+                      <>
+                        <p className="truncate text-[15px] font-semibold">Kamar {room.name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {room.capacity === 2 ? "Kamar berdua" : "Kamar sendiri"}
+                          {room.location && ` · ${room.location}`}
+                        </p>
+                        {room.capacity === 2 && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {roommate ? `Bersama ${roommate.fullName}` : "Belum ada teman sekamar"}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Belum punya kamar</p>
+                    )}
+                  </div>
+                </div>
+                {canEdit && (
+                  <ResidentRoomDialog
+                    residentId={resident.id}
+                    residentName={resident.fullName}
+                    currentRoomId={room?.id ?? null}
+                    rooms={allRooms}
+                    trigger={
+                      <Button type="button" variant="outline" className="h-9 shrink-0 rounded-xl px-3">
+                        Atur
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
+            )}
+          </Panel>
+
           <Panel title="Berkas">
             <div className="flex items-center gap-3">
               <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -179,6 +236,14 @@ export default async function ResidentDetailPage({
           </Panel>
         </div>
       </div>
+
+      <ResidentMedical
+        residentId={resident.id}
+        gender={resident.gender}
+        conditions={conditions}
+        checkups={checkups}
+        canEdit={canEdit}
+      />
     </div>
   );
 }

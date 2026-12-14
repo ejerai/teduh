@@ -7,7 +7,11 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 type ResidentRow = Awaited<ReturnType<typeof prisma.resident.findMany>>[number];
 
-function toResident(r: ResidentRow, documentCount: number): Resident {
+function toResident(
+  r: ResidentRow,
+  documentCount: number,
+  roomName: string | null,
+): Resident {
   return {
     id: r.id,
     fullName: r.fullName,
@@ -22,23 +26,34 @@ function toResident(r: ResidentRow, documentCount: number): Resident {
     healthNotes: r.healthNotes,
     status: r.status,
     documentCount,
+    roomName,
   };
 }
 
 export async function getResidents(): Promise<Resident[]> {
   const rows = await prisma.resident.findMany({
     orderBy: { fullName: "asc" },
-    include: { _count: { select: { documents: true } } },
+    include: {
+      _count: { select: { documents: true } },
+      room: { select: { name: true } },
+    },
   });
-  return rows.map((r) => toResident(r, r._count.documents));
+  return rows.map((r) =>
+    toResident(r, r._count.documents, r.status === "aktif" ? (r.room?.name ?? null) : null),
+  );
 }
 
 export async function getResident(id: string): Promise<Resident | null> {
   const r = await prisma.resident.findUnique({
     where: { id },
-    include: { _count: { select: { documents: true } } },
+    include: {
+      _count: { select: { documents: true } },
+      room: { select: { name: true } },
+    },
   });
-  return r ? toResident(r, r._count.documents) : null;
+  return r
+    ? toResident(r, r._count.documents, r.status === "aktif" ? (r.room?.name ?? null) : null)
+    : null;
 }
 
 export async function getHistory(limit = 300): Promise<HistoryEntry[]> {

@@ -17,4 +17,5 @@ export interface Resident {
   healthNotes: string | null;
   status: ResidentStatus;
   documentCount: number;
+  roomName: string | null; // nama kamar, hanya untuk penghuni aktif
 }

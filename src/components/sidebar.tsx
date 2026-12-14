@@ -8,6 +8,8 @@ import {
   Users,
   History,
   FileBarChart,
+  Stethoscope,
+  BedDouble,
   Headset,
   Settings,
   LogOut,
@@ -23,6 +25,8 @@ import { LogoMark } from "@/components/logo";
 export const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/residents", label: "Penghuni", icon: Users },
+  { href: "/rooms", label: "Kamar", icon: BedDouble },
+  { href: "/medical", label: "Medis", icon: Stethoscope },
   { href: "/history", label: "Riwayat", icon: History },
   { href: "/reports", label: "Laporan", icon: FileBarChart },
 ];
