@@ -43,6 +43,46 @@ enum HistoryAction {
   ubah
   berkas
   hapus
+  transaksi
+}
+
+enum TransactionType {
+  pemasukan
+  pengeluaran
+}
+
+enum TransactionCategory {
+  iuran_penghuni
+  donasi
+  obat_kesehatan
+  kebutuhan_penghuni
+  operasional
+  lainnya
+}
+
+enum PaymentMethod {
+  tunai
+  transfer
+  qris
+}
+
+enum PaymentStatus {
+  lunas
+  pending
+}
+
+enum CareType {
+  pemeriksaan
+  pemberian_obat
+  kunjungan
+  izin_keluar
+}
+
+enum RoomType {
+  kamar_putra
+  kamar_putri
+  perawatan
+  fasilitas
 }
 
 model User {
@@ -54,8 +94,10 @@ model User {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
-  documents Document[]
-  histories HistoryEntry[]
+  documents             Document[]
+  histories             HistoryEntry[]
+  financialTransactions FinancialTransaction[]
+  careRecords           CareRecord[]
 
   @@map("users")
 }
@@ -73,12 +115,17 @@ model Resident {
   mobility        Mobility?
   healthNotes     String?
   status          ResidentStatus @default(aktif)
+  roomId          String?
+  room            Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  documents Document[]
-  histories HistoryEntry[]
+  documents             Document[]
+  histories             HistoryEntry[]
+  financialTransactions FinancialTransaction[]
+  careRecords           CareRecord[]
 
+  @@index([roomId])
   @@map("residents")
 }
 
@@ -111,4 +158,63 @@ model HistoryEntry {
 
   @@index([createdAt])
   @@map("history_entries")
+}
+
+model FinancialTransaction {
+  id              String              @id @default(cuid())
+  type            TransactionType
+  category        TransactionCategory
+  amount          Int
+  description     String
+  counterparty    String?
+  paymentMethod   PaymentMethod       @default(tunai)
+  status          PaymentStatus       @default(lunas)
+  transactionDate DateTime            @db.Date
+  residentId      String?
+  resident        Resident?           @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  recordedById    String
+  recordedBy      User                @relation(fields: [recordedById], references: [id])
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([transactionDate])
+  @@index([residentId])
+  @@map("financial_transactions")
+}
+
+model CareRecord {
+  id           String   @id @default(cuid())
+  type         CareType
+  title        String
+  notes        String?
+  vitals       String?
+  medication   String?
+  visitorName  String?
+  cost         Int?
+  occurredAt   DateTime
+  residentId   String
+  resident     Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  recordedById String
+  recordedBy   User     @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([occurredAt])
+  @@index([residentId])
+  @@map("care_records")
+}
+
+model Room {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  zone      String
+  type      RoomType
+  capacity  Int        @default(0)
+  notes     String?
+  residents Resident[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("rooms")
 }

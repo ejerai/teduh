@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
+  ArrowLeftRight,
+  Map,
   History,
   FileBarChart,
   Headset,
@@ -23,6 +25,8 @@ import { LogoMark } from "@/components/logo";
 export const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/residents", label: "Penghuni", icon: Users },
+  { href: "/floor-plan", label: "Denah", icon: Map },
+  { href: "/transactions", label: "Transaksi", icon: ArrowLeftRight },
   { href: "/history", label: "Riwayat", icon: History },
   { href: "/reports", label: "Laporan", icon: FileBarChart },
 ];

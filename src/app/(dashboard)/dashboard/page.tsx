@@ -1,12 +1,38 @@
-import { FileText, HeartPulse, UserCheck, Users } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  FileText,
+  HeartHandshake,
+  HeartPulse,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { HeroBanner } from "@/components/hero-banner";
-import { getResidents } from "@/lib/data";
+import {
+  getCareRecords,
+  getFinancialTransactions,
+  getResidents,
+} from "@/lib/data";
+import { formatRupiah } from "@/lib/format";
 
 export default async function DashboardPage() {
-  const residents = await getResidents();
+  const [residents, financials, careRecords] = await Promise.all([
+    getResidents(),
+    getFinancialTransactions(),
+    getCareRecords(),
+  ]);
   const withAid = residents.filter(
     (r) => r.mobility && r.mobility !== "mandiri",
   ).length;
+
+  const pemasukan = financials
+    .filter((t) => t.type === "pemasukan" && t.status === "lunas")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const pengeluaran = financials
+    .filter((t) => t.type === "pengeluaran" && t.status === "lunas")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const saldoKas = pemasukan - pengeluaran;
 
   const stats = [
     {
@@ -69,6 +95,49 @@ export default async function DashboardPage() {
             </p>
           </div>
         ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 @4xl:gap-4">
+        <Link
+          href="/transactions"
+          className="group flex items-center justify-between rounded-3xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">
+              Saldo kas panti
+            </p>
+            <p className="mt-1.5 truncate text-2xl font-semibold tabular-nums tracking-tight">
+              {formatRupiah(saldoKas)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {financials.length} transaksi keuangan tercatat
+            </p>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+            <Wallet className="size-5" />
+          </div>
+        </Link>
+
+        <Link
+          href="/transactions"
+          className="group flex items-center justify-between rounded-3xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">
+              Layanan & perawatan
+            </p>
+            <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">
+              {careRecords.length}
+            </p>
+            <p className="mt-1 inline-flex items-center gap-1 text-xs text-primary">
+              Kelola transaksi & layanan
+              <ArrowRight className="size-3.5" />
+            </p>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+            <HeartHandshake className="size-5" />
+          </div>
+        </Link>
       </div>
     </div>
   );
