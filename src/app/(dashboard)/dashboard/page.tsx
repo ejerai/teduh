@@ -1,25 +1,50 @@
 import Link from "next/link";
-import { CalendarClock, FileText, HeartPulse, UserCheck, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  FileText,
+  HeartHandshake,
+  HeartPulse,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { HeroBanner } from "@/components/hero-banner";
-import { getResidents } from "@/lib/data";
+import {
+  getCareRecords,
+  getFinancialTransactions,
+  getResidents,
+} from "@/lib/data";
+import { formatRupiah } from "@/lib/format";
+import { visitKindLabel } from "@/lib/medical";
 import { getUpcomingSchedules } from "@/lib/medical-data";
 import { getRooms } from "@/lib/room-data";
-import { visitKindLabel } from "@/lib/medical";
+
+const wib = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("id-ID", { ...opts, timeZone: "Asia/Jakarta" }).format(new Date(iso));
 
 export default async function DashboardPage() {
-  const [residents, upcoming, rooms] = await Promise.all([
+  const [residents, financials, careRecords, upcoming, rooms] = await Promise.all([
     getResidents(),
+    getFinancialTransactions(),
+    getCareRecords(),
     getUpcomingSchedules(3),
     getRooms(),
   ]);
   const capacity = rooms.reduce((t, r) => t + r.capacity, 0);
   const occupied = rooms.reduce((t, r) => t + r.occupants.length, 0);
   const occupancy = capacity > 0 ? Math.round((occupied / capacity) * 100) : 0;
-  const wib = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("id-ID", { ...opts, timeZone: "Asia/Jakarta" }).format(new Date(iso));
   const withAid = residents.filter(
     (r) => r.mobility && r.mobility !== "mandiri",
   ).length;
+
+  const pemasukan = financials
+    .filter((t) => t.type === "pemasukan" && t.status === "lunas")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const pengeluaran = financials
+    .filter((t) => t.type === "pengeluaran" && t.status === "lunas")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const saldoKas = pemasukan - pengeluaran;
 
   const stats = [
     {
@@ -139,6 +164,49 @@ export default async function DashboardPage() {
             {rooms.length} kamar · {capacity - occupied > 0 ? `${capacity - occupied} tempat kosong` : "semua tempat terisi"}
           </p>
         </section>
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 @4xl:gap-4">
+        <Link
+          href="/transactions"
+          className="group flex items-center justify-between rounded-3xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">
+              Saldo kas panti
+            </p>
+            <p className="mt-1.5 truncate text-2xl font-semibold tabular-nums tracking-tight">
+              {formatRupiah(saldoKas)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {financials.length} transaksi keuangan tercatat
+            </p>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+            <Wallet className="size-5" />
+          </div>
+        </Link>
+
+        <Link
+          href="/transactions"
+          className="group flex items-center justify-between rounded-3xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">
+              Layanan & perawatan
+            </p>
+            <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">
+              {careRecords.length}
+            </p>
+            <p className="mt-1 inline-flex items-center gap-1 text-xs text-primary">
+              Kelola transaksi & layanan
+              <ArrowRight className="size-3.5" />
+            </p>
+          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+            <HeartHandshake className="size-5" />
+          </div>
+        </Link>
       </div>
     </div>
   );

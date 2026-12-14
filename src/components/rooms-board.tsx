@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { BedDouble, BedSingle, MapPin, Pencil, Plus, Search, UserMinus, UserPlus } from "lucide-react";
-import { deleteRoomAction, assignRoomAction } from "@/app/actions/rooms";
+import { deleteRoomAction, assignRoomAction } from "@/app/actions/kamar";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { AssignResidentDialog, RoomDialog } from "@/components/room-dialogs";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { getAge } from "@/lib/format";
 import { mobilityLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import type { Room, RoomOccupant, UnassignedResident } from "@/types/room";
+import type { Room, RoomOccupant, UnassignedResident } from "@/types/kamar";
 
 type Filter = "semua" | "kosong" | "terisi" | "berdua";
 

@@ -2,133 +2,108 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { authorizeEditor, type ActionResult } from "@/lib/authorize";
+import { getSession } from "@/lib/session";
 
-function refresh() {
-  revalidatePath("/", "layout");
-}
+export type RoomActionResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string };
 
-async function logRoom(summary: string, actorId: string) {
-  await prisma.historyEntry.create({
-    data: { action: "ubah", summary, residentName: "Kamar", actorId },
-  });
-}
-
-export type RoomInput = {
-  name: string;
-  location: string;
-  capacity: number;
-  notes: string;
-};
-
-export async function saveRoomAction(
-  roomId: string | null,
-  input: RoomInput,
-): Promise<ActionResult> {
-  const auth = await authorizeEditor();
-  if (!auth.ok) return { ok: false, message: auth.error };
-
-  const name = input.name.trim();
-  if (!name) return { ok: false, message: "Nama kamar wajib diisi." };
-  if (name.length > 40) return { ok: false, message: "Nama kamar terlalu panjang (maksimal 40 karakter)." };
-  if (input.capacity !== 1 && input.capacity !== 2)
-    return { ok: false, message: "Kapasitas kamar hanya 1 atau 2 orang." };
-
-  const duplicate = await prisma.room.findUnique({ where: { name } });
-  if (duplicate && duplicate.id !== roomId)
-    return { ok: false, message: `Nama kamar "${name}" sudah dipakai.` };
-
-  const data = {
-    name,
-    location: input.location.trim() || null,
-    capacity: input.capacity,
-    notes: input.notes.trim() || null,
-  };
-
-  if (roomId) {
-    const occupants = await prisma.resident.count({
-      where: { roomId, status: "aktif" },
-    });
-    if (input.capacity < occupants)
-      return {
-        ok: false,
-        message: `Kamar ini dihuni ${occupants} orang. Pindahkan salah satunya dulu sebelum mengubah menjadi kamar sendiri.`,
-      };
-    const exists = await prisma.room.findUnique({ where: { id: roomId } });
-    if (!exists) return { ok: false, message: "Kamar tidak ditemukan." };
-    await prisma.room.update({ where: { id: roomId }, data });
-    await logRoom(`Kamar: ${name} diperbarui (kapasitas ${data.capacity} orang)`, auth.user.id);
-  } else {
-    await prisma.room.create({ data });
-    await logRoom(`Kamar: ${name} ditambahkan (kapasitas ${data.capacity} orang)`, auth.user.id);
-  }
-
-  refresh();
-  return { ok: true };
-}
-
-export async function deleteRoomAction(roomId: string): Promise<ActionResult> {
-  const auth = await authorizeEditor();
-  if (!auth.ok) return { ok: false, message: auth.error };
-
-  const room = await prisma.room.findUnique({ where: { id: roomId } });
-  if (!room) return { ok: false, message: "Kamar sudah tidak ada." };
-
-  const occupants = await prisma.resident.count({ where: { roomId, status: "aktif" } });
-  if (occupants > 0)
-    return { ok: false, message: "Kamar masih dihuni. Keluarkan penghuninya dulu." };
-
-  await prisma.room.delete({ where: { id: roomId } });
-  await logRoom(`Kamar: ${room.name} dihapus`, auth.user.id);
-  refresh();
-  return { ok: true };
-}
-
-/** Menempatkan, memindahkan, atau mengeluarkan penghuni dari kamar (roomId null = keluarkan). */
-export async function assignRoomAction(
+export async function assignResidentToRoomAction(
   residentId: string,
   roomId: string | null,
-): Promise<ActionResult> {
-  const auth = await authorizeEditor();
-  if (!auth.ok) return { ok: false, message: auth.error };
+): Promise<RoomActionResult> {
+  const user = await getSession();
+  if (!user) {
+    return { ok: false, message: "Sesi berakhir. Silakan masuk lagi." };
+  }
+  if (user.role === "pengasuh") {
+    return {
+      ok: false,
+      message: "Peran Pengasuh hanya bisa melihat denah kamar.",
+    };
+  }
 
   const resident = await prisma.resident.findUnique({
     where: { id: residentId },
-    include: { room: { select: { name: true } } },
+    include: { room: { select: { id: true, code: true, name: true } } },
   });
-  if (!resident) return { ok: false, message: "Data penghuni tidak ditemukan." };
-  if (resident.status !== "aktif")
-    return { ok: false, message: "Hanya penghuni berstatus aktif yang bisa ditempatkan di kamar." };
-
-  const oldName = resident.room?.name ?? null;
-  let newName: string | null = null;
-
-  if (roomId) {
-    const room = await prisma.room.findUnique({ where: { id: roomId } });
-    if (!room) return { ok: false, message: "Kamar tidak ditemukan." };
-    const taken = await prisma.resident.count({
-      where: { roomId, status: "aktif", id: { not: residentId } },
-    });
-    if (taken >= room.capacity)
-      return { ok: false, message: `Kamar ${room.name} sudah penuh (${room.capacity} orang).` };
-    newName = room.name;
+  if (!resident) {
+    return { ok: false, message: "Penghuni tidak ditemukan." };
   }
 
-  if (resident.roomId === roomId) return { ok: true };
+  if (roomId === null) {
+    if (!resident.roomId) {
+      return { ok: true, message: "Penghuni belum menempati kamar." };
+    }
+    const prevRoom = resident.room;
+    await prisma.$transaction(async (tx) => {
+      await tx.resident.update({
+        where: { id: residentId },
+        data: { roomId: null },
+      });
+      await tx.historyEntry.create({
+        data: {
+          action: "ubah",
+          summary: `Dikeluarkan dari ${prevRoom?.code ?? ""} (${prevRoom?.name ?? "kamar"})`,
+          residentName: resident.fullName,
+          residentId: resident.id,
+          actorId: user.id,
+        },
+      });
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, message: `${resident.fullName} dikeluarkan dari kamar.` };
+  }
 
-  await prisma.$transaction([
-    prisma.resident.update({ where: { id: residentId }, data: { roomId } }),
-    prisma.historyEntry.create({
+  const targetRoom = await prisma.room.findUnique({
+    where: { id: roomId },
+    include: {
+      residents: {
+        where: { status: "aktif" },
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!targetRoom) {
+    return { ok: false, message: "Kamar tujuan tidak ditemukan." };
+  }
+  if (targetRoom.type === "fasilitas" || targetRoom.capacity <= 0) {
+    return { ok: false, message: "Ruangan ini adalah fasilitas umum, bukan kamar hunian." };
+  }
+  if (resident.roomId === targetRoom.id) {
+    return { ok: true, message: `${resident.fullName} sudah berada di kamar ini.` };
+  }
+  if (targetRoom.residents.length >= targetRoom.capacity) {
+    return {
+      ok: false,
+      message: `${targetRoom.name} sudah penuh (${targetRoom.residents.length}/${targetRoom.capacity}).`,
+    };
+  }
+
+  const summary = resident.room
+    ? `Pindah kamar dari ${resident.room.code} ke ${targetRoom.code} (${targetRoom.name})`
+    : `Ditempatkan di ${targetRoom.code} (${targetRoom.name})`;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.resident.update({
+      where: { id: residentId },
+      data: { roomId: targetRoom.id },
+    });
+    await tx.historyEntry.create({
       data: {
         action: "ubah",
-        summary: `Kamar: ${oldName ?? "belum ada"} → ${newName ?? "dikeluarkan dari kamar"}`,
+        summary,
         residentName: resident.fullName,
-        residentId,
-        actorId: auth.user.id,
+        residentId: resident.id,
+        actorId: user.id,
       },
-    }),
-  ]);
+    });
+  });
 
-  refresh();
-  return { ok: true };
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    message: `${resident.fullName} ditempatkan di ${targetRoom.code}.`,
+  };
 }

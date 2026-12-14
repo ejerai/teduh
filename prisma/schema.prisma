@@ -43,6 +43,46 @@ enum HistoryAction {
   ubah
   berkas
   hapus
+  transaksi
+}
+
+enum TransactionType {
+  pemasukan
+  pengeluaran
+}
+
+enum TransactionCategory {
+  iuran_penghuni
+  donasi
+  obat_kesehatan
+  kebutuhan_penghuni
+  operasional
+  lainnya
+}
+
+enum PaymentMethod {
+  tunai
+  transfer
+  qris
+}
+
+enum PaymentStatus {
+  lunas
+  pending
+}
+
+enum CareType {
+  pemeriksaan
+  pemberian_obat
+  kunjungan
+  izin_keluar
+}
+
+enum RoomType {
+  kamar_putra
+  kamar_putri
+  perawatan
+  fasilitas
 }
 
 enum ConditionStatus {
@@ -74,8 +114,10 @@ model User {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
-  documents Document[]
-  histories HistoryEntry[]
+  documents             Document[]
+  histories             HistoryEntry[]
+  financialTransactions FinancialTransaction[]
+  careRecords           CareRecord[]
 
   @@map("users")
 }
@@ -96,15 +138,23 @@ model Resident {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
+  // halaman Kamar
+  kamarId String?
+  kamar   Kamar?  @relation(fields: [kamarId], references: [id], onDelete: SetNull)
+
+  // halaman Denah
   roomId String?
   room   Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
 
-  documents     Document[]
-  histories     HistoryEntry[]
-  conditions    MedicalCondition[]
-  checkups      MedicalCheckup[]
-  scheduleLinks MedicalScheduleResident[]
+  documents             Document[]
+  histories             HistoryEntry[]
+  conditions            MedicalCondition[]
+  checkups              MedicalCheckup[]
+  scheduleLinks         MedicalScheduleResident[]
+  financialTransactions FinancialTransaction[]
+  careRecords           CareRecord[]
 
+  @@index([kamarId])
   @@index([roomId])
   @@map("residents")
 }
@@ -129,7 +179,7 @@ model HistoryEntry {
   id           String        @id @default(cuid())
   action       HistoryAction
   summary      String
-  residentName String // salinan nama, supaya riwayat tetap terbaca walau data penghuni dihapus
+  residentName String // salinan nama
   createdAt    DateTime      @default(now())
   residentId   String?
   resident     Resident?     @relation(fields: [residentId], references: [id], onDelete: SetNull)
@@ -142,11 +192,11 @@ model HistoryEntry {
 
 // ---------- Kamar ----------
 
-model Room {
+model Kamar {
   id        String   @id @default(cuid())
   name      String   @unique
   location  String?
-  capacity  Int      @default(1) // 1 = kamar sendiri, 2 = kamar berdua
+  capacity  Int      @default(1) // 1 atau 2
   notes     String?
   createdAt DateTime @default(now())
 
@@ -157,7 +207,6 @@ model Room {
 
 // ---------- Medis ----------
 
-// Riwayat penyakit / kondisi kronis penghuni
 model MedicalCondition {
   id          String          @id @default(cuid())
   name        String
@@ -174,7 +223,6 @@ model MedicalCondition {
   @@map("medical_conditions")
 }
 
-// Hasil medical check-up
 model MedicalCheckup {
   id          String   @id @default(cuid())
   checkupDate DateTime @db.Date
@@ -196,7 +244,6 @@ model MedicalCheckup {
   @@map("medical_checkups")
 }
 
-// Jadwal panti ke rumah sakit / klinik
 model MedicalSchedule {
   id          String         @id @default(cuid())
   scheduledAt DateTime
@@ -213,7 +260,6 @@ model MedicalSchedule {
   @@map("medical_schedules")
 }
 
-// Penghuni yang ikut dalam satu jadwal
 model MedicalScheduleResident {
   scheduleId String
   schedule   MedicalSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
@@ -223,4 +269,65 @@ model MedicalScheduleResident {
   @@id([scheduleId, residentId])
   @@index([residentId])
   @@map("medical_schedule_residents")
+}
+
+// ---------- Transaksi & Denah ----------
+
+model FinancialTransaction {
+  id              String              @id @default(cuid())
+  type            TransactionType
+  category        TransactionCategory
+  amount          Int
+  description     String
+  counterparty    String?
+  paymentMethod   PaymentMethod       @default(tunai)
+  status          PaymentStatus       @default(lunas)
+  transactionDate DateTime            @db.Date
+  residentId      String?
+  resident        Resident?           @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  recordedById    String
+  recordedBy      User                @relation(fields: [recordedById], references: [id])
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([transactionDate])
+  @@index([residentId])
+  @@map("financial_transactions")
+}
+
+model CareRecord {
+  id           String   @id @default(cuid())
+  type         CareType
+  title        String
+  notes        String?
+  vitals       String?
+  medication   String?
+  visitorName  String?
+  cost         Int?
+  occurredAt   DateTime
+  residentId   String
+  resident     Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  recordedById String
+  recordedBy   User     @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([occurredAt])
+  @@index([residentId])
+  @@map("care_records")
+}
+
+model Room {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  zone      String
+  type      RoomType
+  capacity  Int        @default(0)
+  notes     String?
+  residents Resident[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("denah_rooms")
 }

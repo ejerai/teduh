@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { assignRoomAction, saveRoomAction, type RoomInput } from "@/app/actions/rooms";
+import { assignRoomAction, saveRoomAction, type RoomInput } from "@/app/actions/kamar";
 import {
   Field,
   FormError,
@@ -21,7 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { Room, UnassignedResident } from "@/types/room";
+import type { Room, UnassignedResident } from "@/types/kamar";
 
 type Result = { ok: true } | { ok: false; message: string };
 

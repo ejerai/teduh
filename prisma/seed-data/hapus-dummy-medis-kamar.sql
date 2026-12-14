@@ -4,7 +4,7 @@
 
 DO $$
 BEGIN
-  UPDATE residents SET "roomId" = NULL WHERE "roomId" LIKE 'dummy-%';
+  UPDATE residents SET "kamarId" = NULL WHERE "kamarId" LIKE 'dummy-%';
   DELETE FROM medical_schedules WHERE id LIKE 'dummy-%'; -- peserta ikut terhapus
   DELETE FROM medical_checkups  WHERE id LIKE 'dummy-%';
   DELETE FROM medical_conditions WHERE id LIKE 'dummy-%';

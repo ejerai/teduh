@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getMedicalSummary, getSchedules } from "@/lib/medical-data";
 import { getRooms } from "@/lib/room-data";
 import type { MedicalSchedule } from "@/types/medical";
-import type { Room } from "@/types/room";
+import type { Room } from "@/types/kamar";
 
 export interface ReportChange {
   id: string;

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FileText, Pencil, Plus, Search, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, FileText, Pencil, Plus, Search, Trash2, type LucideIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ const filters: { value: Filter; label: string }[] = [
   { value: "tambah", label: "Tambah" },
   { value: "ubah", label: "Ubah" },
   { value: "berkas", label: "Berkas" },
+  { value: "transaksi", label: "Transaksi" },
   { value: "hapus", label: "Hapus" },
 ];
 
@@ -43,6 +44,12 @@ const actionStyle: Record<
     icon: Trash2,
     label: "menghapus penghuni",
     className: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+  },
+  transaksi: {
+    icon: ArrowLeftRight,
+    label: "mencatat transaksi",
+    className:
+      "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
   },
 };
 

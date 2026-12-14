@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { Room, UnassignedResident } from "@/types/room";
+import type { Room, UnassignedResident } from "@/types/kamar";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -47,7 +47,7 @@ const activeOnly = {
 };
 
 export async function getRooms(): Promise<Room[]> {
-  const rows = await prisma.room.findMany({
+  const rows = await prisma.kamar.findMany({
     orderBy: { name: "asc" },
     include: { residents: activeOnly },
   });
@@ -56,7 +56,7 @@ export async function getRooms(): Promise<Room[]> {
 
 export async function getUnassignedResidents(): Promise<UnassignedResident[]> {
   return prisma.resident.findMany({
-    where: { status: "aktif", roomId: null },
+    where: { status: "aktif", kamarId: null },
     orderBy: { fullName: "asc" },
     select: { id: true, fullName: true, gender: true },
   });
@@ -66,8 +66,8 @@ export async function getUnassignedResidents(): Promise<UnassignedResident[]> {
 export async function getRoomOfResident(residentId: string): Promise<Room | null> {
   const r = await prisma.resident.findUnique({
     where: { id: residentId },
-    select: { status: true, room: { include: { residents: activeOnly } } },
+    select: { status: true, kamar: { include: { residents: activeOnly } } },
   });
-  if (!r || r.status !== "aktif" || !r.room) return null;
-  return toRoom(r.room);
+  if (!r || r.status !== "aktif" || !r.kamar) return null;
+  return toRoom(r.kamar);
 }

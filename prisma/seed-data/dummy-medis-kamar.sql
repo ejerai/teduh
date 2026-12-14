@@ -49,10 +49,10 @@ BEGIN
                  "fullName"
       ))::text, 2, '0') AS room_name
     FROM residents
-    WHERE status = 'aktif' AND "roomId" IS NULL
+    WHERE status = 'aktif' AND "kamarId" IS NULL
   )
   UPDATE residents r
-  SET "roomId" = rm.id
+  SET "kamarId" = rm.id
   FROM singles a
   JOIN rooms rm ON rm.name = a.room_name AND rm.id LIKE 'dummy-%'
   WHERE r.id = a.id;
@@ -209,12 +209,12 @@ $$;
 
 -- Ringkasan (jalankan terpisah kalau mau lihat angkanya saja):
 --   SELECT count(*) AS kamar_total,
---          count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM residents r WHERE r."roomId" = rooms.id)) AS kamar_kosong
+--          count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM residents r WHERE r."kamarId" = rooms.id)) AS kamar_kosong
 --   FROM rooms WHERE id LIKE 'dummy-%';
 
 -- Hasil akhir: setiap penghuni aktif beserta kamarnya (22 baris jika penghuni aktif ada 22).
 SELECT r."fullName" AS penghuni, COALESCE(rm.name, '(belum berkamar)') AS kamar, rm.location AS lokasi
 FROM residents r
-LEFT JOIN rooms rm ON rm.id = r."roomId"
+LEFT JOIN rooms rm ON rm.id = r."kamarId"
 WHERE r.status = 'aktif'
 ORDER BY rm.name NULLS LAST, r."fullName";

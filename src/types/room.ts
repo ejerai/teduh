@@ -1,25 +1,23 @@
-import type { Gender, Mobility } from "@/types/resident";
+import type { Gender, Mobility, ResidentStatus } from "@/types/resident";
 
-export interface RoomOccupant {
+export type RoomType = "kamar_putra" | "kamar_putri" | "perawatan" | "fasilitas";
+
+export interface RoomResident {
   id: string;
   fullName: string;
   nickname: string | null;
   gender: Gender;
-  birthDate: string; // YYYY-MM-DD
   mobility: Mobility | null;
+  status: ResidentStatus;
 }
 
 export interface Room {
   id: string;
+  code: string;
   name: string;
-  location: string | null;
-  capacity: number; // 1 = sendiri, 2 = berdua
+  zone: string;
+  type: RoomType;
+  capacity: number;
   notes: string | null;
-  occupants: RoomOccupant[];
-}
-
-export interface UnassignedResident {
-  id: string;
-  fullName: string;
-  gender: Gender;
+  residents: RoomResident[];
 }

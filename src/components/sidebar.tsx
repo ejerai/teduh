@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
+  ArrowLeftRight,
+  Map,
   History,
   FileBarChart,
   Stethoscope,
@@ -27,6 +29,8 @@ export const navItems = [
   { href: "/residents", label: "Penghuni", icon: Users },
   { href: "/rooms", label: "Kamar", icon: BedDouble },
   { href: "/medical", label: "Medis", icon: Stethoscope },
+  { href: "/floor-plan", label: "Denah", icon: Map },
+  { href: "/transactions", label: "Transaksi", icon: ArrowLeftRight },
   { href: "/history", label: "Riwayat", icon: History },
   { href: "/reports", label: "Laporan", icon: FileBarChart },
 ];
