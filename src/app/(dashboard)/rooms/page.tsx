@@ -1,5 +1,6 @@
 import { BedDouble, DoorOpen, UserX, Users } from "lucide-react";
 import { RoomsBoard } from "@/components/rooms-board";
+import { RoomsMap } from "@/components/rooms-map";
 import { StatCard } from "@/components/stat-card";
 import { getRooms, getUnassignedResidents } from "@/lib/room-data";
 import { getSession } from "@/lib/session";
@@ -31,7 +32,9 @@ export default async function RoomsPage() {
       </div>
 
       <div className="mt-6">
-        <RoomsBoard rooms={rooms} unassigned={unassigned} canEdit={canEdit} />
+        <RoomsMap rooms={rooms} unassigned={unassigned} canEdit={canEdit}>
+          <RoomsBoard rooms={rooms} unassigned={unassigned} canEdit={canEdit} />
+        </RoomsMap>
       </div>
     </div>
   );

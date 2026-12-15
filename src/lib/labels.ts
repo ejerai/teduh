@@ -6,7 +6,6 @@ import type {
   TransactionCategory,
   TransactionType,
 } from "@/types/transaction";
-import type { RoomType } from "@/types/room";
 
 export const genderLabel: Record<Gender, string> = {
   L: "Laki-laki",
@@ -52,12 +51,6 @@ export const careTypeLabel: Record<CareType, string> = {
   izin_keluar: "Izin keluar",
 };
 
-export const roomTypeLabel: Record<RoomType, string> = {
-  kamar_putra: "Kamar Putra",
-  kamar_putri: "Kamar Putri",
-  perawatan: "Ruang Perawatan",
-  fasilitas: "Fasilitas Umum",
-};
 
 export const CLOTHING_SIZES = ["S", "M", "L", "XL", "XXL"] as const;
 export const MOBILITIES = ["mandiri", "tongkat", "kursi_roda", "bed_rest"] as const;
