@@ -1,5 +1,7 @@
 ## Preview
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/e262ea2c-a559-47bc-9f4d-ae1e36c2c471" />
+dummy: pengasuh@teduh / teduh1231
+
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
