@@ -67,7 +67,7 @@ export function LoginForm() {
         disabled={pending}
         className="h-11 w-full rounded-xl text-[15px] font-semibold shadow-[0_8px_20px_-8px_var(--primary)]"
       >
-        {pending ? "Memeriksa..." : "Masuk"}
+        {pending ? "Memuat..." : "Masuk"}
       </Button>
     </form>
   );
