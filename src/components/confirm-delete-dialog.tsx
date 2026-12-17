@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import type { ActionResult } from "@/lib/authorize";
 
-/** Dialog konfirmasi hapus yang dipakai bersama untuk penyakit, check-up, jadwal, dan kamar. */
 export function ConfirmDeleteDialog({
   title,
   description,

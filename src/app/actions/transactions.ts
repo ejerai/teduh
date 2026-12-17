@@ -11,6 +11,9 @@ import {
   TRANSACTION_CATEGORIES,
   TRANSACTION_TYPES,
   careTypeLabel,
+  paymentMethodLabel,
+  paymentStatusLabel,
+  transactionCategoryLabel,
   transactionTypeLabel,
 } from "@/lib/labels";
 import type {
@@ -63,6 +66,40 @@ async function requireStaffAccess() {
   if (!user) return { error: "Sesi berakhir. Silakan masuk lagi." } as const;
   return { user } as const;
 }
+
+// baris detail untuk Riwayat
+const wibText = (d: Date) =>
+  new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(d) + " WIB";
+
+const financialDetail = (
+  d: {
+    category: TransactionCategory;
+    paymentMethod: PaymentMethod;
+    status: PaymentStatus;
+    transactionDate: Date;
+    counterparty: string | null;
+  },
+  residentName: string | null | undefined,
+) =>
+  `\nKategori: ${transactionCategoryLabel[d.category]}\nMetode: ${paymentMethodLabel[d.paymentMethod]}\nStatus: ${paymentStatusLabel[d.status]}\nTanggal: ${d.transactionDate.toISOString().slice(0, 10)}\nPihak terkait: ${d.counterparty ?? "-"}\nPenghuni: ${residentName ?? "-"}`;
+
+const careDetail = (d: {
+  occurredAt: Date;
+  notes: string | null;
+  vitals: string | null;
+  medication: string | null;
+  visitorName: string | null;
+  cost: number | null;
+}) =>
+  `\nWaktu: ${wibText(d.occurredAt)}\nCatatan: ${d.notes ?? "-"}\nTanda vital: ${d.vitals ?? "-"}\nObat: ${d.medication ?? "-"}\nPengunjung: ${d.visitorName ?? "-"}\nBiaya: ${d.cost ? formatRupiah(d.cost) : "-"}`;
 
 function refresh() {
   revalidatePath("/", "layout");
@@ -154,7 +191,7 @@ export async function createFinancialTransactionAction(
     await tx.historyEntry.create({
       data: {
         action: "transaksi",
-        summary: `${transactionTypeLabel[data.type]} ${formatRupiah(data.amount)} — ${data.description}`,
+        summary: `${transactionTypeLabel[data.type]} ${formatRupiah(data.amount)} — ${data.description}${financialDetail(data, resident?.fullName)}`,
         residentName: resident?.fullName ?? data.counterparty ?? "Kas Panti",
         residentId: resident?.id ?? null,
         actorId: auth.user.id,
@@ -199,7 +236,7 @@ export async function updateFinancialTransactionAction(
     await tx.historyEntry.create({
       data: {
         action: "transaksi",
-        summary: `Perbarui transaksi ${transactionTypeLabel[data.type]} ${formatRupiah(data.amount)} — ${data.description}`,
+        summary: `Perbarui transaksi ${transactionTypeLabel[data.type]} ${formatRupiah(data.amount)} — ${data.description}\nNominal sebelumnya: ${formatRupiah(existing.amount)}${financialDetail(data, resident?.fullName)}`,
         residentName: resident?.fullName ?? data.counterparty ?? "Kas Panti",
         residentId: resident?.id ?? null,
         actorId: auth.user.id,
@@ -228,7 +265,7 @@ export async function deleteFinancialTransactionAction(
     await tx.historyEntry.create({
       data: {
         action: "transaksi",
-        summary: `Hapus transaksi ${transactionTypeLabel[existing.type]} ${formatRupiah(existing.amount)} — ${existing.description}`,
+        summary: `Hapus transaksi ${transactionTypeLabel[existing.type]} ${formatRupiah(existing.amount)} — ${existing.description}${financialDetail(existing, existing.resident?.fullName)}`,
         residentName: existing.resident?.fullName ?? existing.counterparty ?? "Kas Panti",
         residentId: existing.residentId,
         actorId: auth.user.id,
@@ -317,7 +354,7 @@ export async function createCareRecordAction(
     await tx.historyEntry.create({
       data: {
         action: "transaksi",
-        summary: `${careTypeLabel[data.type]}: ${data.title}`,
+        summary: `${careTypeLabel[data.type]}: ${data.title}${careDetail(data)}`,
         residentName: resident.fullName,
         residentId: resident.id,
         actorId: auth.user.id,
@@ -360,7 +397,7 @@ export async function updateCareRecordAction(
     await tx.historyEntry.create({
       data: {
         action: "transaksi",
-        summary: `Perbarui ${careTypeLabel[data.type]}: ${data.title}`,
+        summary: `Perbarui ${careTypeLabel[data.type]}: ${data.title}${careDetail(data)}`,
         residentName: resident.fullName,
         residentId: resident.id,
         actorId: auth.user.id,
@@ -389,7 +426,7 @@ export async function deleteCareRecordAction(
     await tx.historyEntry.create({
       data: {
         action: "transaksi",
-        summary: `Hapus ${careTypeLabel[existing.type]}: ${existing.title}`,
+        summary: `Hapus ${careTypeLabel[existing.type]}: ${existing.title}${careDetail(existing)}`,
         residentName: existing.resident.fullName,
         residentId: existing.residentId,
         actorId: auth.user.id,
