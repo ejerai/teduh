@@ -110,11 +110,11 @@ export function ReportExport({ entries }: { entries: HistoryEntry[] }) {
           })}
         </div>
         <label className="text-xs text-muted-foreground">
-          Dari
+          Dariㅤ
           <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-10 w-full rounded-xl @2xl:w-44" />
         </label>
         <label className="text-xs text-muted-foreground">
-          Sampai
+          Sampaiㅤ
           <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="mt-1 h-10 w-full rounded-xl @2xl:w-44" />
         </label>
       </div>

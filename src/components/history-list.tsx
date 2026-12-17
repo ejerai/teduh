@@ -82,7 +82,7 @@ const roleLabel: Record<StaffRole, string> = {
   pengasuh: "Pengasuh",
 };
 
-// ikon penghuni mengikuti jenis aksi
+// ikon penghuni
 const residentIcon = { tambah: Plus, ubah: Pencil, berkas: FileText, hapus: Trash2, transaksi: Pencil };
 
 export function HistoryList({ entries }: { entries: HistoryEntry[] }) {

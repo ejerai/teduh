@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { authorizeEditor, type ActionResult } from "@/lib/authorize";
 import {
   CONDITION_STATUSES,
+  conditionStatusLabel,
+  scheduleStatusLabel,
   SCHEDULE_STATUSES,
   VISIT_KINDS,
   visitKindLabel,
@@ -22,6 +24,38 @@ function parseDate(value: string): Date | null {
 }
 
 const clean = (v: string) => v.trim() || null;
+
+// baris detail untuk Riwayat
+const conditionDetail = (c: {
+  status: ConditionStatus;
+  medication: string | null;
+  notes: string | null;
+  diagnosedAt: Date | null;
+}) =>
+  `\nStatus: ${conditionStatusLabel[c.status]}\nObat: ${c.medication ?? "-"}\nDidiagnosis: ${c.diagnosedAt?.toISOString().slice(0, 10) ?? "-"}\nCatatan: ${c.notes ?? "-"}`;
+
+const checkupDetail = (c: {
+  facility: string | null;
+  doctorName: string | null;
+  systolic: number | null;
+  diastolic: number | null;
+  pulse: number | null;
+  weightKg: number | null;
+  bloodSugar: number | null;
+  cholesterol: number | null;
+  uricAcid: number | null;
+  conclusion: string | null;
+}) =>
+  `\nTempat: ${c.facility ?? "-"}\nDokter: ${c.doctorName ?? "-"}\nTekanan darah: ${c.systolic ?? "-"}/${c.diastolic ?? "-"} mmHg\nNadi: ${c.pulse ?? "-"} x/menit\nBerat badan: ${c.weightKg ?? "-"} kg\nGula darah: ${c.bloodSugar ?? "-"} mg/dL\nKolesterol: ${c.cholesterol ?? "-"} mg/dL\nAsam urat: ${c.uricAcid ?? "-"} mg/dL\nKesimpulan: ${c.conclusion ?? "-"}`;
+
+async function namaPeserta(ids: string[]) {
+  const rows = await prisma.resident.findMany({
+    where: { id: { in: ids } },
+    select: { fullName: true },
+    orderBy: { fullName: "asc" },
+  });
+  return rows.map((r) => r.fullName).join(", ");
+}
 
 /** Angka opsional. Kosong → null. Di luar rentang → pesan galat. */
 function numberField(
@@ -122,10 +156,18 @@ export async function saveConditionAction(
     });
     if (!exists) return { ok: false, message: "Catatan penyakit tidak ditemukan." };
     await prisma.medicalCondition.update({ where: { id: conditionId }, data });
-    await logHistory(residentId, `Medis: riwayat penyakit "${name}" diperbarui`, auth.user.id);
+    await logHistory(
+      residentId,
+      `Medis: riwayat penyakit "${name}" diperbarui${conditionDetail(data)}`,
+      auth.user.id,
+    );
   } else {
     await prisma.medicalCondition.create({ data: { ...data, residentId } });
-    await logHistory(residentId, `Medis: riwayat penyakit "${name}" ditambahkan`, auth.user.id);
+    await logHistory(
+      residentId,
+      `Medis: riwayat penyakit "${name}" ditambahkan${conditionDetail(data)}`,
+      auth.user.id,
+    );
   }
 
   refresh();
@@ -140,7 +182,11 @@ export async function deleteConditionAction(conditionId: string): Promise<Action
   if (!c) return { ok: false, message: "Catatan penyakit sudah tidak ada." };
 
   await prisma.medicalCondition.delete({ where: { id: conditionId } });
-  await logHistory(c.residentId, `Medis: riwayat penyakit "${c.name}" dihapus`, auth.user.id);
+  await logHistory(
+    c.residentId,
+    `Medis: riwayat penyakit "${c.name}" dihapus${conditionDetail(c)}`,
+    auth.user.id,
+  );
 
   refresh();
   return { ok: true };
@@ -214,10 +260,18 @@ export async function saveCheckupAction(
     const exists = await prisma.medicalCheckup.findFirst({ where: { id: checkupId, residentId } });
     if (!exists) return { ok: false, message: "Data check-up tidak ditemukan." };
     await prisma.medicalCheckup.update({ where: { id: checkupId }, data });
-    await logHistory(residentId, `Medis: hasil check-up ${input.checkupDate} diperbarui`, auth.user.id);
+    await logHistory(
+      residentId,
+      `Medis: hasil check-up ${input.checkupDate} diperbarui${checkupDetail(data)}`,
+      auth.user.id,
+    );
   } else {
     await prisma.medicalCheckup.create({ data: { ...data, residentId } });
-    await logHistory(residentId, `Medis: hasil check-up ${input.checkupDate} dicatat`, auth.user.id);
+    await logHistory(
+      residentId,
+      `Medis: hasil check-up ${input.checkupDate} dicatat${checkupDetail(data)}`,
+      auth.user.id,
+    );
   }
 
   refresh();
@@ -234,7 +288,7 @@ export async function deleteCheckupAction(checkupId: string): Promise<ActionResu
   await prisma.medicalCheckup.delete({ where: { id: checkupId } });
   await logHistory(
     c.residentId,
-    `Medis: hasil check-up ${c.checkupDate.toISOString().slice(0, 10)} dihapus`,
+    `Medis: hasil check-up ${c.checkupDate.toISOString().slice(0, 10)} dihapus${checkupDetail(c)}`,
     auth.user.id,
   );
 
@@ -295,7 +349,7 @@ export async function saveScheduleAction(
       }),
     ]);
     await logSchedule(
-      `Jadwal: ${visitKindLabel[base.kind]} di ${facility}, ${wib(scheduledAt)} (${ids.length} penghuni) diperbarui`,
+      `Jadwal: ${visitKindLabel[base.kind]} di ${facility}, ${wib(scheduledAt)} (${ids.length} penghuni) diperbarui\nPeserta: ${await namaPeserta(ids)}\nCatatan: ${base.notes ?? "-"}`,
       auth.user.id,
     );
   } else {
@@ -306,7 +360,7 @@ export async function saveScheduleAction(
       },
     });
     await logSchedule(
-      `Jadwal: ${visitKindLabel[base.kind]} di ${facility}, ${wib(scheduledAt)} (${ids.length} penghuni) ditambahkan`,
+      `Jadwal: ${visitKindLabel[base.kind]} di ${facility}, ${wib(scheduledAt)} (${ids.length} penghuni) ditambahkan\nPeserta: ${await namaPeserta(ids)}\nCatatan: ${base.notes ?? "-"}`,
       auth.user.id,
     );
   }
@@ -330,7 +384,7 @@ export async function setScheduleStatusAction(
   await prisma.medicalSchedule.update({ where: { id: scheduleId }, data: { status } });
   const verb = { selesai: "ditandai selesai", batal: "dibatalkan", terjadwal: "dijadwalkan ulang" }[status];
   await logSchedule(
-    `Jadwal: ${visitKindLabel[exists.kind]} di ${exists.facility}, ${wib(exists.scheduledAt)} ${verb}`,
+    `Jadwal: ${visitKindLabel[exists.kind]} di ${exists.facility}, ${wib(exists.scheduledAt)} ${verb}\nStatus: ${scheduleStatusLabel[exists.status]} → ${scheduleStatusLabel[status]}`,
     auth.user.id,
   );
   refresh();
@@ -346,7 +400,7 @@ export async function deleteScheduleAction(scheduleId: string): Promise<ActionRe
 
   await prisma.medicalSchedule.delete({ where: { id: scheduleId } });
   await logSchedule(
-    `Jadwal: ${visitKindLabel[exists.kind]} di ${exists.facility}, ${wib(exists.scheduledAt)} dihapus`,
+    `Jadwal: ${visitKindLabel[exists.kind]} di ${exists.facility}, ${wib(exists.scheduledAt)} dihapus\nCatatan: ${exists.notes ?? "-"}`,
     auth.user.id,
   );
   refresh();

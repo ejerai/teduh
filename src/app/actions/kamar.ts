@@ -57,10 +57,10 @@ export async function saveRoomAction(
     const exists = await prisma.kamar.findUnique({ where: { id: roomId } });
     if (!exists) return { ok: false, message: "Kamar tidak ditemukan." };
     await prisma.kamar.update({ where: { id: roomId }, data });
-    await logRoom(`Kamar: ${name} diperbarui (kapasitas ${data.capacity} orang)`, auth.user.id);
+    await logRoom(`Kamar: ${name} diperbarui (kapasitas ${data.capacity} orang)\nNama sebelumnya: ${exists.name}\nLokasi: ${data.location ?? "-"}\nCatatan: ${data.notes ?? "-"}`, auth.user.id);
   } else {
     await prisma.kamar.create({ data });
-    await logRoom(`Kamar: ${name} ditambahkan (kapasitas ${data.capacity} orang)`, auth.user.id);
+    await logRoom(`Kamar: ${name} ditambahkan (kapasitas ${data.capacity} orang)\nLokasi: ${data.location ?? "-"}\nCatatan: ${data.notes ?? "-"}`, auth.user.id);
   }
 
   refresh();
@@ -79,7 +79,7 @@ export async function deleteRoomAction(roomId: string): Promise<ActionResult> {
     return { ok: false, message: "Kamar masih dihuni. Keluarkan penghuninya dulu." };
 
   await prisma.kamar.delete({ where: { id: roomId } });
-  await logRoom(`Kamar: ${room.name} dihapus`, auth.user.id);
+  await logRoom(`Kamar: ${room.name} dihapus\nKapasitas: ${room.capacity} orang\nLokasi: ${room.location ?? "-"}`, auth.user.id);
   refresh();
   return { ok: true };
 }
@@ -121,7 +121,7 @@ export async function assignRoomAction(
     prisma.historyEntry.create({
       data: {
         action: "ubah",
-        summary: `Kamar: ${oldName ?? "belum ada"} → ${newName ?? "dikeluarkan dari kamar"}`,
+        summary: `Kamar: ${oldName ?? "belum ada"} → ${newName ?? "dikeluarkan dari kamar"}\nKamar lama: ${oldName ?? "-"}\nKamar baru: ${newName ?? "-"}`,
         residentName: resident.fullName,
         residentId,
         actorId: auth.user.id,
